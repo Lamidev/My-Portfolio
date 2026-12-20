@@ -1,83 +1,77 @@
-const express = require('express');
-const nodemailer = require('nodemailer');
+const express = require("express");
+const nodemailer = require("nodemailer");
 const router = express.Router();
 
-// POST route to handle contact form submissions
-router.post('/send-email', async (req, res) => {
-  console.log("Contact form execution started");
-  console.log("Request body:", req.body);
-  console.log("Email User Configured:", !!process.env.EMAIL_USER);
-  console.log("Email Pass Configured:", !!process.env.EMAIL_PASS);
+const escapeHtml = (str = "") =>
+  String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
-  const { name, email, subject, message } = req.body;
+router.post("/send-email", async (req, res) => {
+  const name = (req.body?.name || "").trim();
+  const email = (req.body?.email || "").trim();
+  const subject = (req.body?.subject || "").trim();
+  const message = (req.body?.message || "").trim();
 
   if (!name || !email || !subject || !message) {
-    return res.status(400).json({ 
-      success: false, 
-      message: 'All fields are required' 
+    return res.status(400).json({
+      success: false,
+      error: "All fields are required.",
+    });
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({
+      success: false,
+      error: "Please provide a valid email address.",
     });
   }
 
   try {
     const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
+      host: "smtp.gmail.com",
       port: 465,
-      secure: true, // Use SSL
+      secure: true,
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
       },
     });
 
-    // Verify connection configuration
-    await new Promise((resolve, reject) => {
-      transporter.verify(function (error, success) {
-        if (error) {
-          console.log("Transporter verification failed:", error);
-          reject(error);
-        } else {
-          console.log("Server is ready to take our messages");
-          resolve(success);
-        }
-      });
-    });
+    await transporter.verify();
+
+    const safeName = escapeHtml(name);
+    const safeEmail = escapeHtml(email);
+    const safeSubject = escapeHtml(subject);
+    const safeMessage = escapeHtml(message);
 
     const ownerEmailHTML = `
       <!DOCTYPE html>
       <html>
       <head>
-        <style>
-          .email-container { font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background-color: #030712; color: #f9fafb; border-radius: 16px; overflow: hidden; border: 1px solid #1f2937; }
-          .header { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); padding: 40px 20px; text-align: center; }
-          .content { padding: 40px; }
-          .label { color: #9ca3af; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
-          .value { color: #f9fafb; font-size: 16px; margin-bottom: 24px; line-height: 1.6; }
-          .message-box { background-color: #111827; padding: 24px; border-radius: 12px; border: 1px solid #374151; }
-          .footer { padding: 20px; text-align: center; border-top: 1px solid #1f2937; color: #6b7280; font-size: 12px; }
-        </style>
+        <meta charset="utf-8" />
       </head>
-      <body>
-        <div class="email-container">
-          <div class="header">
-            <h1 style="margin: 0; font-size: 24px;">New Message Received</h1>
+      <body style="margin:0;padding:24px;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#09090b;">
+        <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e4e4e7;">
+          <div style="background:#09090b;color:#ffffff;padding:32px 28px;">
+            <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#a1a1aa;">Lamidev Portfolio</p>
+            <h1 style="margin:0;font-size:22px;font-weight:700;">New Project Inquiry</h1>
           </div>
-          <div class="content">
-            <div class="label">Name</div>
-            <div class="value">${name}</div>
-            
-            <div class="label">Email</div>
-            <div class="value">${email}</div>
-            
-            <div class="label">Subject</div>
-            <div class="value">${subject}</div>
-            
-            <div class="label">Message</div>
-            <div class="message-box">
-              <p style="margin: 0; white-space: pre-wrap;">${message}</p>
-            </div>
+          <div style="padding:32px 28px;">
+            <p style="margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:#71717a;">From</p>
+            <p style="margin:0 0 20px;font-size:15px;font-weight:600;color:#09090b;">${safeName} &lt;${safeEmail}&gt;</p>
+
+            <p style="margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:#71717a;">Subject</p>
+            <p style="margin:0 0 20px;font-size:15px;color:#09090b;">${safeSubject}</p>
+
+            <p style="margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:#71717a;">Message</p>
+            <div style="background:#fafafa;border:1px solid #e4e4e7;border-radius:12px;padding:18px;font-size:14px;line-height:1.65;color:#27272a;white-space:pre-wrap;">${safeMessage}</div>
           </div>
-          <div class="footer">
-            Sent from your Lamidev Portfolio Contact Form
+          <div style="padding:18px 28px;border-top:1px solid #f4f4f5;font-size:12px;color:#71717a;text-align:center;">
+            Reply directly to this email to respond to ${safeName}.
           </div>
         </div>
       </body>
@@ -88,71 +82,63 @@ router.post('/send-email', async (req, res) => {
       <!DOCTYPE html>
       <html>
       <head>
-        <style>
-          .email-container { font-family: 'Inter', sans-serif; max-width: 600px; margin: 0 auto; background-color: #030712; color: #f9fafb; border-radius: 16px; overflow: hidden; border: 1px solid #1f2937; }
-          .header { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); padding: 40px 20px; text-align: center; }
-          .content { padding: 40px; text-align: center; }
-          .footer { padding: 20px; text-align: center; border-top: 1px solid #1f2937; color: #6b7280; font-size: 12px; }
-          .btn { background: #6366f1; color: #ffffff !important; padding: 12px 24px; border-radius: 50px; text-decoration: none; display: inline-block; margin-top: 24px; font-weight: 600; }
-        </style>
+        <meta charset="utf-8" />
       </head>
-      <body>
-        <div class="email-container">
-          <div class="header">
-            <h1 style="margin: 0; font-size: 24px;">Hello ${name}!</h1>
+      <body style="margin:0;padding:24px;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#09090b;">
+        <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e4e4e7;">
+          <div style="background:#09090b;color:#ffffff;padding:32px 28px;">
+            <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#a1a1aa;">Akinyemi Oluwatosin</p>
+            <h1 style="margin:0;font-size:22px;font-weight:700;">Thanks for reaching out, ${safeName}.</h1>
           </div>
-          <div class="content">
-            <h2 style="color: #6366f1;">Thank you for reaching out.</h2>
-            <p style="color: #9ca3af; line-height: 1.6;">I've received your message regarding "<strong>${subject}</strong>" and I'll get back to you as soon as possible.</p>
-            <p style="color: #9ca3af; line-height: 1.6;">In the meantime, feel free to check out more of my work on my portfolio or connect with me on social media.</p>
-            <div style="margin-top: 24px;">
-              <a href="https://www.linkedin.com/in/akinyemi-oluwatosin-95519130b/" class="btn" style="margin-right: 12px;">LinkedIn</a>
-              <a href="https://www.instagram.com/thisslami/" class="btn" style="background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);">Instagram</a>
+          <div style="padding:32px 28px;">
+            <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#27272a;">
+              I've received your message regarding <strong>${safeSubject}</strong> and will get back to you shortly.
+            </p>
+            <p style="margin:0 0 24px;font-size:14px;line-height:1.65;color:#52525b;">
+              In the meantime, feel free to connect on LinkedIn or GitHub.
+            </p>
+            <div>
+              <a href="https://www.linkedin.com/in/akinyemi-oluwatosin-95519130b/" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:9999px;font-size:13px;font-weight:600;margin-right:8px;">LinkedIn</a>
+              <a href="https://github.com/Lamidev" style="display:inline-block;background:#f4f4f5;color:#09090b;text-decoration:none;padding:10px 20px;border-radius:9999px;font-size:13px;font-weight:600;">GitHub</a>
             </div>
           </div>
-          <div class="footer">
-            &copy; ${new Date().getFullYear()} Lamidev | Software Engineer
+          <div style="padding:18px 28px;border-top:1px solid #f4f4f5;font-size:12px;color:#71717a;text-align:center;">
+            &copy; ${new Date().getFullYear()} Lamidev &middot; Akinyemi Oluwatosin
           </div>
         </div>
       </body>
       </html>
     `;
 
-    console.log("Starting email send process...");
-
-    // Send emails in parallel to reduce timeout risk
     await Promise.all([
       transporter.sendMail({
         from: `"Lamidev Portfolio" <${process.env.EMAIL_USER}>`,
-        to: process.env.CONTACT_EMAIL || 'Akinyemioluwaseunjunior@gmail.com',
-        subject: `🚀 New Project Inquiry: ${subject}`,
+        to: process.env.CONTACT_EMAIL || process.env.EMAIL_USER,
+        replyTo: email,
+        subject: `New Inquiry: ${subject}`,
         html: ownerEmailHTML,
       }),
       transporter.sendMail({
         from: `"Akinyemi Oluwatosin" <${process.env.EMAIL_USER}>`,
         to: email,
-        subject: `Got your message! - Akinyemi Oluwatosin`,
+        subject: "Got your message — Akinyemi Oluwatosin",
         html: userEmailHTML,
-      })
+      }),
     ]);
 
-    console.log("Both emails sent successfully");
-
-    res.json({ 
-      success: true, 
-      message: 'Email sent successfully' 
+    return res.json({
+      success: true,
+      message: "Email sent successfully",
     });
   } catch (error) {
-    console.error('Email sending error details:', {
+    console.error("Email sending error:", {
       message: error.message,
       code: error.code,
       command: error.command,
-      stack: error.stack
     });
-    res.status(500).json({ 
-      success: false, 
-      message: 'Failed to send email.',
-      error: error.message // Pass the error message back to frontend for debugging
+    return res.status(500).json({
+      success: false,
+      error: "Failed to send email. Please try again later.",
     });
   }
 });

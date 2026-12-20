@@ -1,48 +1,58 @@
-const express = require('express');
-const cors = require('cors');
-require('dotenv').config();
+const express = require("express");
+const cors = require("cors");
+require("dotenv").config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 7000;
 
-// Middleware
-// Middleware
-const allowedOrigins = [
-  process.env.VITE_FRONTEND_URL?.replace(/\/$/, ""), // Remove trailing slash if present
-  "https://my-portfolio-xfch.onrender.com", // Production Frontend
+const extraOrigins = (process.env.FRONTEND_URL || process.env.VITE_FRONTEND_URL || "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+const allowedOrigins = new Set([
+  ...extraOrigins,
+  "https://my-portfolio-xfch.onrender.com",
+  "http://localhost:3000",
   "http://localhost:5173",
   "http://localhost:7000",
-];
+]);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps or curl requests)
+      // Allow server-to-server calls (Next.js API proxy, curl, health checks)
       if (!origin) return callback(null, true);
 
-      if (allowedOrigins.includes(origin) || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
-        callback(null, true);
-      } else {
-        console.log("Blocked by CORS. Origin:", origin);
-        console.log("Allowed Origins:", allowedOrigins);
-        callback(new Error("Not allowed by CORS"));
+      const cleanOrigin = origin.replace(/\/$/, "");
+      const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin);
+
+      if (allowedOrigins.has(cleanOrigin) || isVercelPreview) {
+        return callback(null, true);
       }
+
+      console.log("Blocked by CORS. Origin:", origin);
+      return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
   })
 );
-app.use(express.json());
 
-// Root route for health check
-app.get('/', (req, res) => {
-  res.send('Server is Up and Running! 🚀');
+app.use(express.json({ limit: "1mb" }));
+
+// Health check routes
+app.get("/", (req, res) => {
+  res.send("Portfolio Backend is Up and Running!");
 });
 
-// Import routes
-const contactRoutes = require('./routes/contact');
-app.use('/api', contactRoutes);
+app.get("/health", (req, res) => {
+  res.json({ ok: true, service: "portfolio-backend", timestamp: new Date().toISOString() });
+});
 
+// Contact routes
+const contactRoutes = require("./routes/contact");
+app.use("/api", contactRoutes);
 
-app.listen(PORT, () => {
-  console.log(`Server running on port 😍 ${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Portfolio backend running on port ${PORT}`);
 });
