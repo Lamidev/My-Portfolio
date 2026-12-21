@@ -8,10 +8,29 @@ import {
   Send,
   Github,
   Linkedin,
+  Instagram,
   MessageSquare,
   Loader2,
   ArrowUpRight,
 } from "lucide-react";
+
+function TikTokIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+    </svg>
+  );
+}
 
 interface ContactFormData {
   name: string;
@@ -153,7 +172,7 @@ export default function ContactSection() {
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#71717a]">
                 Social Channels
               </p>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {[
                   {
                     label: "LinkedIn",
@@ -164,6 +183,16 @@ export default function ContactSection() {
                     label: "GitHub",
                     icon: <Github size={16} />,
                     href: "https://github.com/Lamidev",
+                  },
+                  {
+                    label: "Instagram",
+                    icon: <Instagram size={16} />,
+                    href: "https://www.instagram.com/thisslami/",
+                  },
+                  {
+                    label: "TikTok",
+                    icon: <TikTokIcon size={16} />,
+                    href: "https://www.tiktok.com/@thisslami?_r=1&_t=ZS-9COeAYJmSuY",
                   },
                   {
                     label: "WhatsApp",

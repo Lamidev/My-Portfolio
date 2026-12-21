@@ -1,6 +1,24 @@
 "use client";
 
-import { Github, Linkedin, Twitter, Mail, ArrowUp } from "lucide-react";
+import { Github, Linkedin, Instagram, Twitter, Mail, ArrowUp } from "lucide-react";
+
+function TikTokIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+    </svg>
+  );
+}
 
 export default function Footer() {
   const scrollToTop = () => {
@@ -44,6 +62,16 @@ export default function Footer() {
                 label: "LinkedIn",
                 icon: <Linkedin size={16} />,
                 href: "https://www.linkedin.com/in/akinyemi-oluwatosin-95519130b/",
+              },
+              {
+                label: "Instagram",
+                icon: <Instagram size={16} />,
+                href: "https://www.instagram.com/thisslami/",
+              },
+              {
+                label: "TikTok",
+                icon: <TikTokIcon size={16} />,
+                href: "https://www.tiktok.com/@thisslami?_r=1&_t=ZS-9COeAYJmSuY",
               },
               {
                 label: "X",

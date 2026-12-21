@@ -11,6 +11,24 @@ import {
   ArrowDownRight,
 } from "lucide-react";
 
+function TikTokIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+    </svg>
+  );
+}
+
 interface HeroSectionProps {
   scrollToSection: (ref: RefObject<HTMLDivElement | null>) => void;
   projectsRef: RefObject<HTMLDivElement | null>;
@@ -180,6 +198,11 @@ export default function HeroSection({
                   label: "Instagram",
                   icon: <Instagram size={16} />,
                   href: "https://www.instagram.com/thisslami/",
+                },
+                {
+                  label: "TikTok",
+                  icon: <TikTokIcon size={16} />,
+                  href: "https://www.tiktok.com/@thisslami?_r=1&_t=ZS-9COeAYJmSuY",
                 },
               ].map((social) => (
                 <a
